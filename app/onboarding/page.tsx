@@ -14,73 +14,73 @@ import {
   Upload,
   Users,
 } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 
 const modules = [
-  {
-    id: "sops",
-    name: "SOP Library",
-    description: "Create, review, and maintain operating procedures.",
-    icon: BookOpen,
-  },
-  {
-    id: "volunteers",
-    name: "Volunteer Management",
-    description: "Manage onboarding, roles, and training progress.",
-    icon: Users,
-  },
-  {
-    id: "projects",
-    name: "Projects",
-    description: "Track recurring initiatives, milestones, and risks.",
-    icon: FolderKanban,
-  },
-  {
-    id: "knowledge",
-    name: "Knowledge Hub",
-    description: "Preserve policies, decisions, and lessons learned.",
-    icon: FileText,
-  },
+  { id: "sops", name: "SOP Library", icon: BookOpen },
+  { id: "volunteers", name: "Volunteer Management", icon: Users },
+  { id: "projects", name: "Projects", icon: FolderKanban },
+  { id: "knowledge", name: "Knowledge Hub", icon: FileText },
 ];
 
 export default function OnboardingPage() {
   const router = useRouter();
+  const supabase = createClient();
 
   const [step, setStep] = useState(1);
   const [organizationName, setOrganizationName] = useState("");
-  const [files, setFiles] = useState<string[]>([]);
-  const [selectedModules, setSelectedModules] = useState<string[]>([
+  const [selectedModules, setSelectedModules] = useState([
     "sops",
     "knowledge",
   ]);
 
-  const progress = (step / 4) * 100;
+  const [saving, setSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  function toggleModule(moduleId: string) {
+  function toggleModule(id: string) {
     setSelectedModules((current) =>
-      current.includes(moduleId)
-        ? current.filter((id) => id !== moduleId)
-        : [...current, moduleId],
+      current.includes(id)
+        ? current.filter((item) => item !== id)
+        : [...current, id],
     );
   }
 
-  function handleFileSelection(event: React.ChangeEvent<HTMLInputElement>) {
-    const selectedFiles = Array.from(event.target.files ?? []);
-    setFiles(selectedFiles.map((file) => file.name));
-  }
+  async function finishOnboarding() {
+    setSaving(true);
+    setErrorMessage("");
 
-  function goNext() {
-    if (step < 4) {
-      setStep((current) => current + 1);
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+
+    if (userError || !user) {
+      setErrorMessage("You need to be signed in to create an organization.");
+      setSaving(false);
+      return;
+    }
+
+    const { error } = await supabase.from("organizations").insert({
+      name: organizationName.trim(),
+      user_id: user.id,
+    });
+
+    if (error) {
+      setErrorMessage(error.message);
+      setSaving(false);
       return;
     }
 
     router.push("/dashboard");
   }
 
-  function goBack() {
-    if (step > 1) {
-      setStep((current) => current - 1);
+  async function next() {
+    if (step < 4) {
+      setStep((current) => current + 1);
+      return;
     }
+
+    await finishOnboarding();
   }
 
   const canContinue =
@@ -112,8 +112,8 @@ export default function OnboardingPage() {
 
           <div className="mt-6 h-2 overflow-hidden rounded-full bg-zinc-900">
             <div
-              className="h-full rounded-full bg-blue-600 transition-all duration-300"
-              style={{ width: `${progress}%` }}
+              className="h-full rounded-full bg-blue-600 transition-all"
+              style={{ width: `${(step / 4) * 100}%` }}
             />
           </div>
         </header>
@@ -121,101 +121,49 @@ export default function OnboardingPage() {
         <section className="mt-8 rounded-3xl border border-white/10 bg-zinc-950 p-8 md:p-12">
           {step === 1 && (
             <div>
-              <div className="flex size-14 items-center justify-center rounded-2xl bg-blue-600/15 text-blue-400">
-                <Building2 className="size-7" />
-              </div>
+              <Building2 className="size-10 text-blue-400" />
 
               <h1 className="mt-8 text-4xl font-bold">
                 Tell us about your organization
               </h1>
 
               <p className="mt-4 leading-7 text-zinc-400">
-                We’ll personalize your workspace and recommendations around
-                your organization.
+                We’ll personalize your workspace and recommendations.
               </p>
 
-              <label
-                htmlFor="organizationName"
-                className="mt-10 block text-sm font-medium text-zinc-300"
-              >
-                Organization name
-              </label>
-
               <input
-                id="organizationName"
                 value={organizationName}
                 onChange={(event) =>
                   setOrganizationName(event.target.value)
                 }
                 placeholder="Example: PMI San Diego Chapter"
-                className="mt-3 w-full rounded-xl border border-white/10 bg-black px-4 py-4 outline-none transition placeholder:text-zinc-600 focus:border-blue-500"
+                className="mt-10 w-full rounded-xl border border-white/10 bg-black px-4 py-4 outline-none focus:border-blue-500"
               />
             </div>
           )}
 
           {step === 2 && (
             <div>
-              <div className="flex size-14 items-center justify-center rounded-2xl bg-blue-600/15 text-blue-400">
-                <Upload className="size-7" />
-              </div>
+              <Upload className="size-10 text-blue-400" />
 
               <h1 className="mt-8 text-4xl font-bold">
                 Upload existing documents
               </h1>
 
               <p className="mt-4 leading-7 text-zinc-400">
-                Add SOPs, policies, meeting notes, or templates. This is
-                optional during the prototype stage.
+                Add SOPs, policies, meeting notes, or templates.
+                We’ll connect real document storage in the next sprint.
               </p>
-
-              <label className="mt-10 flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-white/20 bg-black/40 px-6 py-12 text-center transition hover:border-blue-500">
-                <Upload className="size-8 text-zinc-400" />
-
-                <span className="mt-4 font-semibold">
-                  Choose files to upload
-                </span>
-
-                <span className="mt-2 text-sm text-zinc-500">
-                  PDF, Word, Excel, or text files
-                </span>
-
-                <input
-                  type="file"
-                  multiple
-                  className="hidden"
-                  onChange={handleFileSelection}
-                />
-              </label>
-
-              {files.length > 0 && (
-                <div className="mt-6 space-y-3">
-                  {files.map((file) => (
-                    <div
-                      key={file}
-                      className="flex items-center gap-3 rounded-xl border border-white/10 bg-black p-4"
-                    >
-                      <FileText className="size-5 text-blue-400" />
-                      <span className="text-sm text-zinc-300">{file}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
           )}
 
           {step === 3 && (
             <div>
-              <div className="flex size-14 items-center justify-center rounded-2xl bg-blue-600/15 text-blue-400">
-                <FolderKanban className="size-7" />
-              </div>
+              <FolderKanban className="size-10 text-blue-400" />
 
               <h1 className="mt-8 text-4xl font-bold">
                 Choose your starting modules
               </h1>
-
-              <p className="mt-4 leading-7 text-zinc-400">
-                Select the areas your organization wants to manage first.
-              </p>
 
               <div className="mt-8 grid gap-4 md:grid-cols-2">
                 {modules.map((module) => {
@@ -227,33 +175,21 @@ export default function OnboardingPage() {
                       key={module.id}
                       type="button"
                       onClick={() => toggleModule(module.id)}
-                      className={`rounded-2xl border p-5 text-left transition ${
+                      className={`rounded-2xl border p-5 text-left ${
                         selected
                           ? "border-blue-500 bg-blue-600/10"
-                          : "border-white/10 bg-black hover:border-white/20"
+                          : "border-white/10 bg-black"
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="rounded-xl bg-white/5 p-3">
-                          <Icon className="size-5" />
-                        </div>
+                      <div className="flex items-center justify-between">
+                        <Icon className="size-5" />
 
-                        <div
-                          className={`flex size-6 items-center justify-center rounded-full border ${
-                            selected
-                              ? "border-blue-500 bg-blue-600"
-                              : "border-white/20"
-                          }`}
-                        >
-                          {selected && <Check className="size-4" />}
-                        </div>
+                        {selected && (
+                          <Check className="size-5 text-blue-400" />
+                        )}
                       </div>
 
-                      <h2 className="mt-5 font-semibold">{module.name}</h2>
-
-                      <p className="mt-2 text-sm leading-6 text-zinc-500">
-                        {module.description}
-                      </p>
+                      <p className="mt-5 font-semibold">{module.name}</p>
                     </button>
                   );
                 })}
@@ -263,21 +199,18 @@ export default function OnboardingPage() {
 
           {step === 4 && (
             <div className="text-center">
-              <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
-                <Check className="size-8" />
-              </div>
+              <Check className="mx-auto size-12 text-emerald-400" />
 
               <h1 className="mt-8 text-4xl font-bold">
                 Your workspace is ready
               </h1>
 
-              <p className="mx-auto mt-4 max-w-xl leading-7 text-zinc-400">
-                OpsPilot has prepared a workspace for{" "}
+              <p className="mt-4 leading-7 text-zinc-400">
+                OpsPilot will create a workspace for{" "}
                 <span className="font-semibold text-white">
                   {organizationName}
                 </span>
-                . You can now begin adding SOPs, projects, volunteers, and
-                operational knowledge.
+                .
               </p>
 
               <div className="mt-8 rounded-2xl border border-white/10 bg-black p-6 text-left">
@@ -305,12 +238,20 @@ export default function OnboardingPage() {
             </div>
           )}
 
+          {errorMessage && (
+            <div className="mt-6 rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-300">
+              {errorMessage}
+            </div>
+          )}
+
           <footer className="mt-10 flex items-center justify-between border-t border-white/10 pt-6">
             <button
               type="button"
-              onClick={goBack}
-              disabled={step === 1}
-              className="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-zinc-400 transition hover:bg-white/5 hover:text-white disabled:invisible"
+              onClick={() =>
+                setStep((current) => Math.max(1, current - 1))
+              }
+              disabled={step === 1 || saving}
+              className="flex items-center gap-2 rounded-xl px-4 py-3 text-zinc-400 disabled:invisible"
             >
               <ArrowLeft className="size-4" />
               Back
@@ -318,11 +259,16 @@ export default function OnboardingPage() {
 
             <button
               type="button"
-              onClick={goNext}
-              disabled={!canContinue}
-              className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-semibold transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+              onClick={next}
+              disabled={!canContinue || saving}
+              className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-semibold hover:bg-blue-700 disabled:opacity-40"
             >
-              {step === 4 ? "Open Dashboard" : "Continue"}
+              {saving
+                ? "Creating workspace..."
+                : step === 4
+                  ? "Create Workspace"
+                  : "Continue"}
+
               <ArrowRight className="size-4" />
             </button>
           </footer>

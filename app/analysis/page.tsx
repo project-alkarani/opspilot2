@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -10,28 +13,32 @@ import {
 const findings = [
   {
     title: "Missing process owners",
-    description: "Several SOPs do not identify who is responsible for execution.",
+    description:
+      "Several SOPs do not identify who is responsible for execution.",
     count: 14,
     severity: "high",
     icon: ShieldAlert,
   },
   {
     title: "Outdated procedures",
-    description: "These documents have not been reviewed within the expected cycle.",
+    description:
+      "These documents have not been reviewed within the expected cycle.",
     count: 8,
     severity: "high",
     icon: AlertTriangle,
   },
   {
     title: "Duplicate processes",
-    description: "Multiple documents appear to describe the same workflow.",
+    description:
+      "Multiple documents appear to describe the same workflow.",
     count: 6,
     severity: "medium",
     icon: FileSearch,
   },
   {
     title: "Healthy procedures",
-    description: "These SOPs contain owners, review dates, and clear steps.",
+    description:
+      "These SOPs contain owners, review dates, and clear steps.",
     count: 23,
     severity: "healthy",
     icon: CheckCircle2,
@@ -39,6 +46,9 @@ const findings = [
 ];
 
 export default function AnalysisPage() {
+  const searchParams = useSearchParams();
+  const fileName = searchParams.get("file") ?? "Uploaded SOP";
+
   return (
     <main className="min-h-screen bg-black px-6 py-10 text-white">
       <div className="mx-auto max-w-6xl">
@@ -61,20 +71,20 @@ export default function AnalysisPage() {
               </p>
 
               <h1 className="mt-1 text-4xl font-bold">
-                Analysis complete
+                Analysis for {fileName}
               </h1>
             </div>
           </div>
 
           <p className="mt-5 max-w-2xl leading-7 text-zinc-400">
-            OpsPilot reviewed your organization&apos;s documents and identified
-            operational risks, gaps, and improvement opportunities.
+            OpsPilot reviewed this document and identified operational risks,
+            gaps, and improvement opportunities.
           </p>
         </header>
 
         <section className="mt-10 rounded-3xl border border-white/10 bg-zinc-950 p-8">
-          <p className="text-sm text-zinc-500">Documents reviewed</p>
-          <p className="mt-2 text-5xl font-bold">51</p>
+          <p className="text-sm text-zinc-500">Document reviewed</p>
+          <p className="mt-2 truncate text-2xl font-bold">{fileName}</p>
 
           <div className="mt-6 h-2 overflow-hidden rounded-full bg-zinc-800">
             <div className="h-full w-full rounded-full bg-blue-600" />
@@ -133,9 +143,8 @@ export default function AnalysisPage() {
               </h2>
 
               <p className="mt-3 max-w-3xl leading-7 text-zinc-300">
-                Start by assigning owners to the 14 unidentified procedures.
-                Next, review the eight outdated SOPs and merge the duplicate
-                onboarding workflows.
+                Start by assigning owners to unidentified procedures. Then
+                review outdated SOPs and merge duplicate workflows.
               </p>
             </div>
           </div>
